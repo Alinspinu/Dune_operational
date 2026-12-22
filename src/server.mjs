@@ -17,6 +17,7 @@ try {
   // Fără .env, rămân variabilele deja setate pe server.
 }
 const port = Number(process.env.PORT || 4177);
+const bindHost = process.env.BIND_HOST || '127.0.0.1';
 const point = process.env.FLOWMANAGER_POINT_ID || '';
 const owners = new Set(String(process.env.DUNE_OWNER_IDS || '').split(',').map((id) => id.trim()).filter(Boolean));
 
@@ -31,6 +32,10 @@ function cookie(req) {
   const raw = req.headers.cookie || '';
   const hit = raw.split(';').map((part) => part.trim()).find((part) => part.startsWith('dune='));
   return hit ? decodeURIComponent(hit.slice(5)) : '';
+}
+
+function cookieSecure(req) {
+  return String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : '';
 }
 
 async function readBody(req) {
@@ -106,7 +111,7 @@ async function handleApi(req, res, url) {
     if (body.action === 'exit') {
       const id = cookie(req);
       if (id) await fm('/partner/v1/dune/exit', { method: 'POST', body: { session: id } }).catch(() => ({}));
-      res.writeHead(200, { 'Set-Cookie': 'dune=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0', 'Content-Type': 'application/json' });
+      res.writeHead(200, { 'Set-Cookie': `dune=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${cookieSecure(req)}`, 'Content-Type': 'application/json' });
       return res.end('{}');
     }
     if (body.action === 'resume') {
@@ -135,7 +140,7 @@ async function handleApi(req, res, url) {
     }
     const logged = await fm('/partner/v1/dune/login', { method: 'POST', body: { employeeId: person.id, name: person.name, pin: body.pin, activation: body.activation } });
     res.writeHead(200, {
-      'Set-Cookie': `dune=${logged.session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${12 * 60 * 60}`,
+      'Set-Cookie': `dune=${logged.session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${12 * 60 * 60}${cookieSecure(req)}`,
       'Content-Type': 'application/json',
     });
     return res.end(JSON.stringify({ id: person.id, name: person.name, role: await roleOf(person.id) }));
@@ -309,6 +314,6 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`Dune operațional pe http://127.0.0.1:${port}`);
+server.listen(port, bindHost, () => {
+  console.log(`Dune operațional pe http://${bindHost}:${port}`);
 });
