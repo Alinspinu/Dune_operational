@@ -1,0 +1,22 @@
+{
+  "name": "dune-operational",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "setup": "node scripts/setup.mjs",
+    "local": "node scripts/setup.mjs --start",
+    "seed:notices": "node scripts/seed-notices.mjs",
+    "seed:history": "node scripts/seed-history.mjs",
+    "seed": "node scripts/seed-notices.mjs && node scripts/seed-history.mjs",
+    "migrate": "node scripts/migrate-from-local.mjs",
+    "test": "node --test src/auth.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.1"
+  }
+}
